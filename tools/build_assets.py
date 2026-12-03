@@ -1,4 +1,4 @@
-"""Builds the README graphics: banner, impact strip and project grid, each in dark and light
+"""Builds the README graphics: banner and impact strip, each in dark and light
 and in a desktop (840 px) and a phone (360 px, "-m") layout: assets/<name>[-m]-<theme>.svg.
 
 All text is converted to outlines (glyph paths), because GitHub serves README
@@ -132,39 +132,23 @@ IMPACT = [
     ("-55%", "median task time on the agent platform"),
 ]
 
-PROJECTS = [
-    dict(tag="In production", title="Agent hub: multi-agent orchestration",
-         text="Manager agent, project supervisors and workers in isolated git worktrees. Test gates, cross-model review, human approval for irreversible actions.",
-         foot="-43% cost per task | -55% median time | 7 of 38 experiments kept", foot_color="green"),
-    dict(tag="Open source", title="redcon: context budgeting for coding agents",
-         text="Selects, compresses, caches and budgets repository context for coding agents. Works as an MCP server.",
-         foot="-69% context tokens on average | public benchmark, 4 tasks", foot_color="green"),
-    dict(tag="Paper in preparation | code private", title="AAE: self-improving decision system",
-         text="Hundreds of strategy variants; one is promoted only after sequential tests and online FDR control. The isolated executor is fail-closed.",
-         foot="First domain: on-chain markets, paper trading", foot_color="accent"),
-    dict(tag="MTEB-PL | in progress", title="Polish embedding model fine-tune",
-         text="multilingual-e5-large-instruct on 7 Polish datasets: hard negatives from BM25 plus a cross-encoder, MNRL + Matryoshka loss.",
-         foot="Single RTX 5080", foot_color="accent"),
-]
-
-
 def banner(theme, phone):
     t = THEMES[theme]
+    title = "Natalia Szczepanik, freelance AI and automation engineer"
+    desc = "n8n, KSeF, ERP/CRM integrations, AI agents and RAG. Warsaw, remote."
     if not phone:
-        c = Canvas(theme, 840, 156, "Natalia Szczepanik, Freelance AI Engineer and Forward Deployed Engineer",
-                   "LLM agents, RAG, evals, production deployments. Warsaw, Poland, remote only.")
+        c = Canvas(theme, 840, 156, title, desc)
         c.rect(0, 0, c.w, c.h, 16, t["bg"], t["border"])
         c.text(32, 72, "Natalia Szczepanik", 46, t["text"], 700, -0.045)
-        c.text(32, 102, "Freelance AI Engineer | Forward Deployed Engineer", 17, t["accent"], 500)
-        c.text(32, 130, "LLM agents, RAG, evals, production deployments | Warsaw, Poland | remote only", 13.5, t["muted"], 400)
+        c.text(32, 102, "Freelance AI and automation engineer", 17, t["accent"], 500)
+        c.text(32, 130, "n8n, KSeF, ERP/CRM, agents and RAG | Warsaw | remote", 13.5, t["muted"], 400)
     else:
-        c = Canvas(theme, 360, 144, "Natalia Szczepanik, Freelance AI Engineer and Forward Deployed Engineer",
-                   "LLM agents, RAG, evals, production deployments. Warsaw, Poland, remote only.")
+        c = Canvas(theme, 360, 144, title, desc)
         c.rect(0, 0, c.w, c.h, 14, t["bg"], t["border"])
         c.text(20, 54, "Natalia Szczepanik", 32, t["text"], 700, -0.04)
-        c.text(20, 82, "Freelance AI Engineer | Forward Deployed Engineer", 13.5, t["accent"], 500)
-        c.text(20, 106, "LLM agents, RAG, evals, production deployments", 12.5, t["muted"], 400)
-        c.text(20, 124, "Warsaw, Poland | remote only", 12.5, t["muted"], 400)
+        c.text(20, 82, "Freelance AI and automation engineer", 13.5, t["accent"], 500)
+        c.text(20, 106, "n8n, KSeF, ERP/CRM, agents, RAG", 12.5, t["muted"], 400)
+        c.text(20, 124, "Warsaw | remote", 12.5, t["muted"], 400)
     save("banner", theme, c.render(), phone)
 
 
@@ -194,51 +178,9 @@ def impact(theme, phone):
     save("impact", theme, c.render(), phone)
 
 
-def projects(theme, phone):
-    t = THEMES[theme]
-    desc = "; ".join("%s: %s" % (p["title"], p["text"]) for p in PROJECTS)
-    cols = 1 if phone else 2
-    gap, cw = (10, 360) if phone else (12, 414)
-    pad = 18
-    tsz, bsz, fsz = (15.5, 12.5, 11.5) if phone else (17, 13, 11.5)
-    probe = Canvas(theme, 10, 10, "", "")
-
-    def parts(p):
-        tl = probe.wrap(p["title"], tsz, cw - 2 * pad, 600, -0.02)
-        bl = probe.wrap(p["text"], bsz, cw - 2 * pad, 400)
-        fl = probe.wrap(p["foot"], fsz, cw - 2 * pad, 600 if p["foot_color"] == "green" else 500)
-        return tl, bl, fl
-
-    def need(p):
-        tl, bl, fl = parts(p)
-        return 54 + (len(tl) - 1) * 22 + 24 + (len(bl) - 1) * 18.5 + 10 + 16 + (len(fl) - 1) * 16 + pad + 4
-    rows = [PROJECTS[i:i + cols] for i in range(0, len(PROJECTS), cols)]
-    heights = [int(max(need(p) for p in r)) for r in rows]
-    total = sum(heights) + gap * (len(rows) - 1)
-    c = Canvas(theme, cw * cols + gap * (cols - 1), total, "Projects and research", desc)
-    y = 0
-    for r, h in zip(rows, heights):
-        for k, p in enumerate(r):
-            x = k * (cw + gap)
-            c.rect(x, y, cw, h, 14, t["card"], t["border"])
-            c.text(x + pad, y + 28, p["tag"], 11.5, t["accent"], 500)
-            tl, bl, fl = parts(p)
-            for n, line in enumerate(tl):
-                c.text(x + pad, y + 54 + n * 22, line, tsz, t["text"], 600, -0.02)
-            by = y + 54 + (len(tl) - 1) * 22 + 24
-            for n, line in enumerate(bl):
-                c.text(x + pad, by + n * 18.5, line, bsz, t["muted"], 400)
-            fy = y + h - pad - 4 - (len(fl) - 1) * 16
-            for n, line in enumerate(fl):
-                c.text(x + pad, fy + n * 16, line, fsz, t[p["foot_color"]], 600 if p["foot_color"] == "green" else 500)
-        y += h + gap
-    save("projects", theme, c.render(), phone)
-
-
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for th in THEMES:
         for phone in (False, True):
             banner(th, phone)
             impact(th, phone)
-            projects(th, phone)
